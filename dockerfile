@@ -13,8 +13,13 @@ WORKDIR /app
 COPY package*.json ./
 
 # 依存関係をインストール
-# --only=productionで本番用の依存関係のみインストール
-RUN npm ci --only=production && npm cache clean --force
+# package-lock.jsonが存在しない場合はnpm installを使用
+RUN if [ -f package-lock.json ]; then \
+      npm ci --only=production; \
+    else \
+      npm install --only=production; \
+    fi && \
+    npm cache clean --force
 
 # アプリケーションファイルをコピー
 COPY . .
