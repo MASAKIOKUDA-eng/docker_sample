@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Node.js アプリケーション
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: node-task-manager
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      # ログファイルをホストにマウント（オプション）
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - app-network
+
+  # Nginx リバースプロキシ（オプション）
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+    networks:
+      - app-network
+
+# ネットワーク設定
+networks:
+  app-network:
+    driver: bridge
+
+# ボリューム設定
+volumes:
+  logs:
+    driver: local

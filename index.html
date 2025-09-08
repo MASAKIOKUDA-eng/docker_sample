@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - Node.js App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .form-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #00b894, #00a085);
+        }
+
+        .tasks-section {
+            padding: 30px;
+        }
+
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .task-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .task-item.completed {
+            background: #e8f5e8;
+            border-color: #28a745;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .task-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .task-title.completed {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .task-description {
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .task-meta {
+            font-size: 0.85em;
+            color: #999;
+            margin-bottom: 15px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-completed {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: #666;
+        }
+
+        .empty-state img {
+            width: 100px;
+            opacity: 0.5;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+            
+            .task-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .task-actions {
+                margin-top: 10px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Task Manager</h1>
+            <p>Node.js + Express で作られたタスク管理アプリ</p>
+        </div>
+
+        <div class="form-section">
+            <h3 style="margin-bottom: 20px; color: #333;">新しいタスクを追加</h3>
+            <form id="taskForm">
+                <div class="form-group">
+                    <label for="taskTitle">タスク名 *</label>
+                    <input type="text" id="taskTitle" placeholder="例：買い物に行く" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskDescription">説明（任意）</label>
+                    <textarea id="taskDescription" placeholder="タスクの詳細な説明を入力してください"></textarea>
+                </div>
+                <button type="submit" class="btn">📝 タスクを追加</button>
+            </form>
+        </div>
+
+        <div class="tasks-section">
+            <div class="tasks-header">
+                <h3 style="color: #333;">タスク一覧</h3>
+                <button onclick="loadTasks()" class="btn btn-small">🔄 更新</button>
+            </div>
+            <div id="tasksContainer">
+                <div class="loading">
+                    <p>📋 タスクを読み込み中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM要素の取得
+        const taskForm = document.getElementById('taskForm');
+        const tasksContainer = document.getElementById('tasksContainer');
+        const taskTitle = document.getElementById('taskTitle');
+        const taskDescription = document.getElementById('taskDescription');
+
+        // 初期化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTasks();
+        });
+
+        // フォーム送信処理
+        taskForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await createTask();
+        });
+
+        // タスク作成
+        async function createTask() {
+            const title = taskTitle.value.trim();
+            const description = taskDescription.value.trim();
+
+            if (!title) {
+                alert('タスク名を入力してください');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        description: description
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    taskTitle.value = '';
+                    taskDescription.value = '';
+                    await loadTasks();
+                    showToast('✅ タスクが追加されました');
+                } else {
+                    alert('エラー: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error creating task:', error);
+                alert('タスクの作成に失敗しました');
+            }
+        }
+
+        // タスク一覧の読み込み
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                const result = await response.json();
+
+                if (result.success) {
+                    displayTasks(result.data);
+                } else {
+                    tasksContainer.innerHTML = '<div class="empty-state"><p>❌ タスクの読み込みに失敗しました</p></div>';
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                tasksContainer.innerHTML = '<div class="empty-state"><p>❌ サーバーに接続できません</p></div>';
+            }
+        }
+
+        // タスク表示
+        function displayTasks(tasks) {
+            if (tasks.length === 0) {
+                tasksContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p style="font-size: 3em;">📝</p>
+                        <h3>タスクがありません</h3>
+                        <p>上のフォームから新しいタスクを追加しましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            tasksContainer.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}">
+                    <div class="task-header">
+                        <div>
+                            <div class="task-title ${task.completed ? 'completed' : ''}">${escapeHtml(task.title)}</div>
+                            <span class="status-badge ${task.completed ? 'status-completed' : 'status-pending'}">
+                                ${task.completed ? '完了' : '未完了'}
+                            </span>
+                        </div>
+                    </div>
+                    ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                    <div class="task-meta">
+                        📅 作成日: ${new Date(task.createdAt).toLocaleString('ja-JP')}
+                        ${task.updatedAt ? `<br>🔄 更新日: ${new Date(task.updatedAt).toLocaleString('ja-JP')}` : ''}
+                    </div>
+                    <div class="task-actions">
+                        <button onclick="toggleTask('${task.id}', ${!task.completed})" class="btn btn-small btn-success">
+                            ${task.completed ? '↩️ 未完了に戻す' : '✅ 完了にする'}
+                        </button>
+                        <button onclick="deleteTask('${task.id}')" class="btn btn-small btn-danger">
+                            🗑️ 削除
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // タスクの完了状態を切り替え
+        async function toggleTask(taskId, completed) {
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ completed })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    await loadTasks();
+                    showToast(completed ? '✅ タスクを完了しました' : '↩️ タスクを未完了に戻しました');
+                } else {
+                    alert('エラー: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error updating task:', error);
+                alert('タスクの更新に失敗しました');
+            }
+        }
+
+        // タスク削除
+        async function deleteTask(taskId) {
+            if (!confirm('本当にこのタスクを削除しますか？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    await loadTasks();
+                    showToast('🗑️ タスクを削除しました');
+                } else {
+                    alert('エラー: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error deleting task:', error);
+                alert('タスクの削除に失敗しました');
+            }
+        }
+
+        // HTMLエスケープ
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // トースト通知（簡易版）
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #333;
+                color: white;
+                padding: 15px 20px;
+                border-radius: 8px;
+                z-index: 1000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
